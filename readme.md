@@ -16,7 +16,7 @@ chmod +x mc
 hf auth login
 hf auth whoami
 
-export HF_TOKEN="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"
+export HF_TOKEN=""
 export HUGGING_FACE_HUB_TOKEN="$HF_TOKEN"
 
 # export env persiapan training
