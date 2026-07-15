@@ -1,0 +1,12 @@
+.env
+*.ipynb_*
+logs/
+__pycache__/
+**/__pycache__/
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+logs/
+outputs/
+data/
+wandb/
+*.env

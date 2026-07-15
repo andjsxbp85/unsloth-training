@@ -1,0 +1,14 @@
+unsloth
+unsloth_zoo
+trl
+transformers
+accelerate
+datasets
+peft
+bitsandbytes
+safetensors
+sentencepiece
+protobuf
+tqdm
+huggingface_hub
+wandb
