@@ -1,5 +1,54 @@
-# enable flash attention
+# Install cuda toolkit
+## Karena tidak memiliki /usr/local/cuda dan kemungkinan tidak punya akses root, instal toolkit di dalam environment Conda:
+# Menghindari error nvcc compiler not found dan install dependency pending terkait cuda lainya
 conda install -c nvidia cuda-toolkit=12.8 -y
+
+## Set CUDA Home ke env conda
+export CUDA_HOME="$CONDA_PREFIX"
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib:$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+
+## Verifikasi
+echo "$CUDA_HOME"
+which nvcc
+nvcc --version
+
+# Install Flash Attention dan dependency nya
+python -m pip install -U setuptools wheel packaging ninja psutil
+python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+## Kalau muncul error incompatible verison untuk dependency tertentu, semisal setuptools, turunkan verison
+python -m pip install --force-reinstall setuptools==81.0.0
+
+# Install Flash Attention
+export CUDA_HOME="$CONDA_PREFIX"
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib:$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+
+MAX_JOBS=4 python -m pip install flash-attn --no-build-isolation
+
+## Verifikasi
+python - <<'PY'
+import torch
+import setuptools
+import flash_attn
+
+print("Torch           :", torch.__version__)
+print("Torch CUDA      :", torch.version.cuda)
+print("Setuptools      :", setuptools.__version__)
+print("Flash Attention :", flash_attn.__version__)
+print("GPU             :", torch.cuda.get_device_name(0))
+PY
+
+# Instalasi Flash Linear Attention
+pip install -r requirements.txt
+## lanjut install causal-conv1d -> tidak dimasukkan ke requirements.txt agar tidak terganggu dengan torch version
+export CUDA_HOME="$CONDA_PREFIX"
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib:$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+
+MAX_JOBS=4 \
+python -m pip install causal-conv1d==1.6.2.post1 \
+  --no-build-isolation
 
 # Prepare dataset
 python scripts/prepare_sr_datasets_from_minio.py
@@ -75,9 +124,9 @@ export WANDB_LOG_MODEL="false"
 
 # Untuk a100
 nohup python scripts/train_sft_unsloth.py \
-  --model_name_or_path /home/jovyan/work/anjas/models/ub-sr-02-qwen3.5-9b-cpt-final \
-  --train_file data/train.jsonl \
-  --eval_file data/val_sft.jsonl \
+  --model_name_or_path models/ub-sr-02-qwen3.5-9b-cpt-final \
+  --train_file data/merged/all-sr-sft-train-dataset.jsonl \
+  --eval_file data/merged/all-sr-sft-validate-dataset.jsonl \
   --output_dir outputs/ub-sr-02-qwen35-9b-cpt-final-sft-lora \
   --max_seq_length 16384 \
   --num_train_epochs 2 \
@@ -100,11 +149,11 @@ cd "/home/jovyan/work/anjas/Training All/sft_qwen35_sr"
 export WANDB_API_KEY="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"
 export WANDB_PROJECT="UB-SR-2026"
 nohup python scripts/train_sft_unsloth.py \
-  --model-path "/home/jovyan/work/anjas/models/ub-sr-02-qwen3.5-9b-cpt-final" \
-  --train-file "/home/jovyan/work/anjas/Training All/sft_qwen35_sr/data/merged/all-sr-sft-train-dataset.jsonl" \
-  --valid-file "/home/jovyan/work/anjas/Training All/sft_qwen35_sr/data/merged/all-sr-sft-validate-dataset.jsonl" \
-  --output-dir "/home/jovyan/work/anjas/Training All/sft_qwen35_sr/outputs/COBA-all-sr-qwen35-9b-cpt-sft-fa2-r32-seq4096-e1-fast" \
-  --max-seq-length 8192 \
+  --model-path models/ub-sr-02-qwen3.5-9b-cpt-final \
+  --train-file data/merged/all-sr-sft-train-dataset.jsonl \
+  --valid-file data/merged/all-sr-sft-validate-dataset.jsonl \
+  --output-dir outputs/ub-sr-02-qwen35-9b-cpt-final-sft-lora \
+  --max-seq-length 16384 \
   --lora-r 32 \
   --lora-alpha 64 \
   --per-device-train-batch-size 4 \
@@ -120,7 +169,7 @@ nohup python scripts/train_sft_unsloth.py \
   --wandb-run-name all-sr-qwen35-9b-cpt-sft-fa2-r32-seq8192-e1-fast \
   > logs/train_all_sr_qwen35_sft_fa2_r32_seq8192_e1_fast.log 2>&1 &
 
-tail -f logs/train_sft.log
+tail -f logs/train_all_sr_qwen35_sft_fa2_r32_seq8192_e1_fast.log
 
 # Merge Model
 python scripts/merge_lora_to_base.py \

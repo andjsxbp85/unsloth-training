@@ -1,3 +1,62 @@
+# Instalasi lengkap FA + FLA
+```
+conda activate train-model-env
+
+export CUDA_HOME="$CONDA_PREFIX"
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib:$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+
+python -m pip install --force-reinstall "setuptools>=78,<82"
+python -m pip install -U wheel packaging ninja psutil
+
+python -m pip install unsloth unsloth_zoo --no-deps
+
+python -m pip install \
+  trl==0.24.0 \
+  transformers==5.5.0 \
+  accelerate==1.14.0 \
+  datasets==4.3.0 \
+  peft==0.19.1 \
+  bitsandbytes==0.49.2 \
+  safetensors \
+  sentencepiece \
+  protobuf \
+  tqdm \
+  huggingface_hub \
+  wandb
+
+python -m pip install \
+  flash-linear-attention==0.5.1 \
+  fla-core==0.5.1 \
+  tilelang==0.1.12
+
+MAX_JOBS=4 python -m pip install \
+  causal-conv1d==1.6.2.post1 \
+  --no-build-isolation
+
+MAX_JOBS=4 \
+FLASH_ATTENTION_FORCE_BUILD=TRUE \
+python -m pip install \
+  flash-attn==2.8.3.post1 \
+  --no-build-isolation \
+  --no-cache-dir
+```
+
+## Verifikasi
+python - <<'PY'
+import torch
+import setuptools
+import flash_attn
+import causal_conv1d
+
+print("Torch           :", torch.__version__)
+print("Torch CUDA      :", torch.version.cuda)
+print("Setuptools      :", setuptools.__version__)
+print("Flash Attention :", flash_attn.__version__)
+print("GPU             :", torch.cuda.get_device_name(0))
+print("causal-conv1d :", causal_conv1d.__version__)
+PY
+
 # Summary Perbaikan Training H200
 
 ## Masalah

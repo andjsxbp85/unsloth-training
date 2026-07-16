@@ -12,3 +12,6 @@ protobuf
 tqdm
 huggingface_hub
 wandb
+flash-linear-attention==0.5.1
+fla-core==0.5.1
+tilelang==0.1.12
